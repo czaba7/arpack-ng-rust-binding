@@ -5,7 +5,7 @@ edition = "2018"
 homepage = "https://gitlab.com/solidtux-rust/arpack-ng"
 license = "BSD-3-Clause"
 name = "arpack-ng"
-version = "0.2.2-alpha.0"
+version = "0.2.2"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [features]
