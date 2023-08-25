@@ -14,12 +14,11 @@ static = ["arpack-ng-sys/static"]
 system = ["arpack-ng-sys/system"]
 
 [dependencies]
-arpack-ng-sys = "0.2.0"
-#arpack-ng-sys = { path = "../arpack-ng-sys" }
+arpack-ng-sys = "0.2.1"
 lazy_static = "1.4"
-nalgebra = {version = "0.31.4", optional = true}
-ndarray = {version = "0.15.6", optional = true}
-num-complex = "0.4.2"
+nalgebra = {version = "0.32", optional = true}
+ndarray = {version = "0.15", optional = true}
+num-complex = "0.4"
 num-traits = "0.2"
 
 [dev-dependencies]
