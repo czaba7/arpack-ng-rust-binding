@@ -64,6 +64,7 @@ pub trait Arpack {
         nev: usize,
         ncv: usize,
         maxiter: usize,
+        tol: Option<f64>,
     ) -> Result<Self::Result, Error>;
     fn eigenvectors(
         &self,
@@ -71,6 +72,7 @@ pub trait Arpack {
         nev: usize,
         ncv: usize,
         maxiter: usize,
+        tol: Option<f64>,
     ) -> Result<Self::ResultVec, Error>;
 }
 

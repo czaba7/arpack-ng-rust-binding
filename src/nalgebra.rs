@@ -16,6 +16,7 @@ impl Arpack for DMatrix<Complex64> {
         nev: usize,
         ncv: usize,
         maxiter: usize,
+        tolerance: Option<f64>,
     ) -> Result<Self::Result, Error> {
         if !self.is_square() {
             return Err(Error::NonSquare);
@@ -29,6 +30,7 @@ impl Arpack for DMatrix<Complex64> {
             ncv,
             maxiter,
             true,
+            tolerance,
         )?;
         Ok(val)
     }
@@ -39,6 +41,7 @@ impl Arpack for DMatrix<Complex64> {
         nev: usize,
         ncv: usize,
         maxiter: usize,
+        tolerance: Option<f64>,
     ) -> Result<Self::ResultVec, Error> {
         if !self.is_square() {
             return Err(Error::NonSquare);
@@ -52,6 +55,7 @@ impl Arpack for DMatrix<Complex64> {
             ncv,
             maxiter,
             true,
+            tolerance,
         )
     }
 }
@@ -63,11 +67,12 @@ pub fn eigenvalues<F>(
     nev: usize,
     ncv: usize,
     maxiter: usize,
+    tolerance: Option<f64>,
 ) -> Result<DVector<Complex64>, Error>
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
-    let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true)?;
+    let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)?;
     Ok(res)
 }
 
@@ -78,11 +83,12 @@ pub fn eigenvectors<F>(
     nev: usize,
     ncv: usize,
     maxiter: usize,
+    tolerance: Option<f64>,
 ) -> Result<(DVector<Complex64>, DMatrix<Complex64>), Error>
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
-    arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true)
+    arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)
 }
 
 fn arpack_c64<F>(
@@ -93,10 +99,12 @@ fn arpack_c64<F>(
     ncv: usize,
     maxiter: usize,
     vectors: bool,
+    tolerance: Option<f64>,
 ) -> Result<(DVector<Complex64>, DMatrix<Complex64>), Error>
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
+    let tol = tolerance.unwrap_or(EPSILON);
     let g = MUTEX.lock().unwrap();
     let mut ido = 0;
     let mut resid: DVector<Complex64> = DVector::zeros(n);
@@ -119,7 +127,7 @@ where
                 n as i32,
                 which.as_ptr() as *const i8,
                 nev as i32,
-                EPSILON,
+                tol,
                 resid.as_mut_ptr() as *mut __BindgenComplex<f64>,
                 ncv as i32,
                 v.as_mut_ptr() as *mut __BindgenComplex<f64>,
@@ -182,7 +190,7 @@ where
             n as i32,
             "LR".as_ptr() as *const i8,
             nev as i32,
-            EPSILON,
+            tol,
             resid.as_mut_ptr() as *mut __BindgenComplex<f64>,
             ncv as i32,
             v.as_mut_ptr() as *mut __BindgenComplex<f64>,

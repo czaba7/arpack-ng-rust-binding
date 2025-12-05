@@ -14,6 +14,7 @@ fn main() -> Result<(), Error> {
         2,
         10,
         100,
+        None,
     )?;
     println!("{}", val);
 
