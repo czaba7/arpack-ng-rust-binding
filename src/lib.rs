@@ -3,14 +3,10 @@ use lazy_static::lazy_static;
 use std::{fmt, sync::Mutex};
 
 #[cfg(feature = "ndarray")]
-mod ndarray;
-#[cfg(feature = "ndarray")]
-pub use crate::ndarray::*;
+pub mod ndarray;
 
 #[cfg(feature = "nalgebra")]
-mod nalgebra;
-#[cfg(feature = "nalgebra")]
-pub use crate::nalgebra::*;
+pub mod nalgebra;
 
 lazy_static! {
     static ref MUTEX: Mutex<()> = Mutex::new(());

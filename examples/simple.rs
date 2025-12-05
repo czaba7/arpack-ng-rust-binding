@@ -1,8 +1,10 @@
-use arpack_ng::*;
-#[cfg(feature = "nalgebra")]
-use nalgebra::DMatrix;
+use arpack_ng_binding::{Arpack, Error, Which};
+
 #[cfg(feature = "ndarray")]
 use ndarray::prelude::*;
+
+#[cfg(feature = "nalgebra")]
+use nalgebra::DMatrix;
 #[cfg(feature = "nalgebra")]
 use num_complex::Complex64;
 

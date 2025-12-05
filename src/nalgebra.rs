@@ -1,7 +1,7 @@
 use std::f64::EPSILON;
 
 use arpack_ng_sys::*;
-use nalgebra::{DMatrix, DVector, DVectorSliceMut};
+use nalgebra::{DMatrix, DVector, DVectorViewMut};
 use num_complex::Complex64;
 
 use crate::{Arpack, Error, Which, MUTEX, ZERO};
@@ -65,7 +65,7 @@ pub fn eigenvalues<F>(
     maxiter: usize,
 ) -> Result<DVector<Complex64>, Error>
 where
-    F: FnMut(DVector<Complex64>, DVectorSliceMut<Complex64>),
+    F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
     let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true)?;
     Ok(res)
@@ -80,7 +80,7 @@ pub fn eigenvectors<F>(
     maxiter: usize,
 ) -> Result<(DVector<Complex64>, DMatrix<Complex64>), Error>
 where
-    F: FnMut(DVector<Complex64>, DVectorSliceMut<Complex64>),
+    F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
     arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true)
 }
@@ -95,7 +95,7 @@ fn arpack_c64<F>(
     vectors: bool,
 ) -> Result<(DVector<Complex64>, DMatrix<Complex64>), Error>
 where
-    F: FnMut(DVector<Complex64>, DVectorSliceMut<Complex64>),
+    F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
     let g = MUTEX.lock().unwrap();
     let mut ido = 0;
