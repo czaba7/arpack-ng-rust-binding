@@ -16,9 +16,11 @@ system = ["arpack-ng-sys/system"]
 [dependencies]
 arpack-ng-sys = "0.2.1"
 lazy_static = "1.5"
+log = "0.4.29"
 nalgebra = {version = "0.34", optional = true}
 ndarray = {version = "0.17", optional = true}
 num-complex = "0.4"
 num-traits = "0.2"
 
 [dev-dependencies]
+env_logger = "0.11.8"

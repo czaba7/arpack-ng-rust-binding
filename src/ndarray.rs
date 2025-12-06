@@ -3,9 +3,11 @@ use std::f64::EPSILON;
 use arpack_ng_sys::*;
 use ndarray::prelude::*;
 use num_complex::Complex64;
+use log::warn;
 
 use crate::{Arpack, Error, Which, MUTEX, ZERO};
 
+// TODO, maybe generalize this and add a method for when only the eigenvalues are needed
 impl Arpack for Array2<Complex64> {
     type Result = Array1<Complex64>;
     type ResultVec = (Array1<Complex64>, Array2<Complex64>);
@@ -152,7 +154,13 @@ where
         }
     }
     match info {
-        0 | 1 | 2 => {}
+        0 | 2 => {}
+        1 => {
+            warn!(
+                "ARPACK reached the maximum number of iterations (maxiter={}). Not all requested eigenvalues may have converged to the specified tolerance.",
+                maxiter
+            );
+        }
         -1 => return Err(Error::IllegalParameters("N must be positive.".to_string())),
         -2 => {
             return Err(Error::IllegalParameters(
@@ -210,5 +218,38 @@ where
         );
     }
     drop(g);
+
+    match info {
+        0 => {},
+        1 => {
+            warn!(
+                "ZNEUPD INFO=1: 'The Schur form computed by LAPACK routine csheqr could not be reordered by LAPACK routine ztrsen'",
+            );
+        },
+        -1 => return Err(Error::IllegalParameters("N must be positive (ZNEUPD -1).".to_string())),
+        -2 => return Err(Error::IllegalParameters("NEV must be positive (ZNEUPD -2).".to_string())),
+        -3 => return Err(Error::IllegalParameters("NCV-NEV >= 1 and <= N (ZNEUPD -3).".to_string())),
+        -5 => return Err(Error::IllegalParameters("WHICH must be one of 'LM', 'SM', 'LR', 'SR', 'LI', 'SI' (ZNEUPD -5).".to_string())),
+        -6 => return Err(Error::IllegalParameters("BMAT must be 'I' or 'G' (ZNEUPD -6).".to_string())),
+        -7 => return Err(Error::IllegalParameters("WORKL array is not sufficient (ZNEUPD -7).".to_string())),
+        -10 => return Err(Error::IllegalParameters("IPARAM(7) must be 1, 2, or 3 (ZNEUPD -10).".to_string())),
+        -11 => return Err(Error::IllegalParameters("IPARAM(7)=1 and BMAT='G' are incompatible (ZNEUPD -11).".to_string())),
+        -12 => return Err(Error::IllegalParameters("HOWMANY='S' not yet implemented (ZNEUPD -12).".to_string())),
+        -13 => return Err(Error::IllegalParameters("HOWMANY must be 'A' or 'P' if RVEC=true (ZNEUPD -13).".to_string())),
+        -14 => return Err(Error::Other(-14)),
+        -15 => return Err(Error::Other(-15)),
+
+        -8 => return Err(Error::Other(-8)),
+        -9 => return Err(Error::Other(-9)),
+        i => return Err(Error::Other(i)),
+    }
+
+    let converged_nev = iparam[4];
+    if converged_nev < nev as i32 {
+        warn!(
+            "ARPACK only converged {} of the requested {} eigenvalues.",
+            converged_nev, nev
+        );
+    }
     Ok((d.slice(s![0..nev]).to_owned(), z))
 }
