@@ -1,4 +1,4 @@
-use arpack_ng_binding::{Arpack, Error, Which};
+use arpack_ng_rs::{Arpack, Error, Which};
 use env_logger::{Builder, Env};
 
 #[cfg(feature = "ndarray")]
