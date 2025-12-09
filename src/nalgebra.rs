@@ -30,7 +30,7 @@ impl Arpack for DMatrix<Complex64> {
             nev,
             ncv,
             maxiter,
-            true,
+            false,
             tolerance,
         )?;
         Ok(val)
@@ -48,7 +48,7 @@ impl Arpack for DMatrix<Complex64> {
             return Err(Error::NonSquare);
         }
         let n = self.ncols();
-        arpack_c64(
+        let (val, vec_optional) = arpack_c64(
             |v1, mut v2| v2.copy_from(&(self * v1)),
             n,
             which.as_str(),
@@ -57,7 +57,8 @@ impl Arpack for DMatrix<Complex64> {
             maxiter,
             true,
             tolerance,
-        )
+        )?;
+        Ok((val, vec_optional.unwrap()))
     }
 }
 
@@ -73,7 +74,16 @@ pub fn eigenvalues<F>(
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
-    let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)?;
+    let (res, _) = arpack_c64(
+        av,
+        n,
+        which.as_str(),
+        nev,
+        ncv,
+        maxiter,
+        false,
+        tolerance
+    )?;
     Ok(res)
 }
 
@@ -89,7 +99,17 @@ pub fn eigenvectors<F>(
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
-    arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)
+    let (val, vec_optional) = arpack_c64(
+        av,
+        n,
+        which.as_str(),
+        nev,
+        ncv,
+        maxiter,
+        true,
+        tolerance
+    )?;
+    Ok((val, vec_optional.unwrap()))
 }
 
 fn arpack_c64<F>(
@@ -101,7 +121,7 @@ fn arpack_c64<F>(
     maxiter: usize,
     vectors: bool,
     tolerance: Option<f64>,
-) -> Result<(DVector<Complex64>, DMatrix<Complex64>), Error>
+) -> Result<(DVector<Complex64>, Option<DMatrix<Complex64>>), Error>
 where
     F: FnMut(DVector<Complex64>, DVectorViewMut<Complex64>),
 {
@@ -245,5 +265,11 @@ where
             converged_nev, nev
         );
     }
-    Ok((d.rows(0, nev).into(), z))
+    let eigenvectors = if vectors {
+        Some(z)
+    } else {
+        None
+    };
+
+    Ok((d.rows(0, nev).into(), eigenvectors))
 }

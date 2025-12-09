@@ -31,7 +31,7 @@ impl Arpack for Array2<Complex64> {
             nev,
             ncv,
             maxiter,
-            true,
+            false,
             tolerance
         )?;
         Ok(val)
@@ -49,7 +49,7 @@ impl Arpack for Array2<Complex64> {
             return Err(Error::NonSquare);
         }
         let n = self.dim().0;
-        arpack_c64(
+        let (val, vec_optional) = arpack_c64(
             |v1, mut v2| v2.assign(&self.dot(&v1)),
             n,
             which.as_str(),
@@ -58,7 +58,8 @@ impl Arpack for Array2<Complex64> {
             maxiter,
             true,
             tolerance
-        )
+        ).expect("Error during arpack");
+        Ok((val, vec_optional.unwrap()))
     }
 }
 
@@ -90,7 +91,17 @@ pub fn eigenvectors<F>(
 where
     F: FnMut(ArrayView1<Complex64>, ArrayViewMut1<Complex64>),
 {
-    arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)
+    let (val, vec_optional) = arpack_c64(
+        av,
+        n,
+        which.as_str(),
+        nev,
+        ncv,
+        maxiter,
+        false,
+        tolerance
+    ).expect("Error during arpack");
+    Ok((val, vec_optional.unwrap()))
 }
 
 fn arpack_c64<F>(
@@ -102,7 +113,7 @@ fn arpack_c64<F>(
     maxiter: usize,
     vectors: bool,
     tolerance: Option<f64>,
-) -> Result<(Array1<Complex64>, Array2<Complex64>), Error>
+) -> Result<(Array1<Complex64>, Option<Array2<Complex64>>), Error>
 where
     F: FnMut(ArrayView1<Complex64>, ArrayViewMut1<Complex64>),
 {
@@ -251,5 +262,11 @@ where
             converged_nev, nev
         );
     }
-    Ok((d.slice(s![0..nev]).to_owned(), z))
+    let eigenvectors = if vectors {
+        Some(z)
+    } else {
+        None
+    };
+
+    Ok((d.slice(s![0..nev]).to_owned(), eigenvectors))
 }
