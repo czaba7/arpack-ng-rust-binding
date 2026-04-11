@@ -1,4 +1,4 @@
-use arpack_ng_rs::{Error, Which, ndarray as arpack_ndarray};
+use arpack_ng_rs::{ndarray as arpack_ndarray, Error, Which};
 use env_logger::{Builder, Env};
 
 const N: usize = 100;

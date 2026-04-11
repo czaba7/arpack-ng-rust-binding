@@ -1,9 +1,9 @@
 use std::f64::EPSILON;
 
 use arpack_ng_sys::*;
+use log::warn;
 use ndarray::prelude::*;
 use num_complex::Complex64;
-use log::warn;
 
 use crate::{Arpack, Error, Which, MUTEX, ZERO};
 
@@ -32,7 +32,7 @@ impl Arpack for Array2<Complex64> {
             ncv,
             maxiter,
             false,
-            tolerance
+            tolerance,
         )?;
         Ok(val)
     }
@@ -57,8 +57,9 @@ impl Arpack for Array2<Complex64> {
             ncv,
             maxiter,
             true,
-            tolerance
-        ).expect("Error during arpack");
+            tolerance,
+        )
+        .expect("Error during arpack");
         Ok((val, vec_optional.unwrap()))
     }
 }
@@ -91,16 +92,9 @@ pub fn eigenvectors<F>(
 where
     F: FnMut(ArrayView1<Complex64>, ArrayViewMut1<Complex64>),
 {
-    let (val, vec_optional) = arpack_c64(
-        av,
-        n,
-        which.as_str(),
-        nev,
-        ncv,
-        maxiter,
-        false,
-        tolerance
-    ).expect("Error during arpack");
+    let (val, vec_optional) =
+        arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, false, tolerance)
+            .expect("Error during arpack");
     Ok((val, vec_optional.unwrap()))
 }
 
@@ -231,22 +225,62 @@ where
     drop(g);
 
     match info {
-        0 => {},
+        0 => {}
         1 => {
             warn!(
                 "ZNEUPD INFO=1: 'The Schur form computed by LAPACK routine csheqr could not be reordered by LAPACK routine ztrsen'",
             );
-        },
-        -1 => return Err(Error::IllegalParameters("N must be positive (ZNEUPD -1).".to_string())),
-        -2 => return Err(Error::IllegalParameters("NEV must be positive (ZNEUPD -2).".to_string())),
-        -3 => return Err(Error::IllegalParameters("NCV-NEV >= 1 and <= N (ZNEUPD -3).".to_string())),
-        -5 => return Err(Error::IllegalParameters("WHICH must be one of 'LM', 'SM', 'LR', 'SR', 'LI', 'SI' (ZNEUPD -5).".to_string())),
-        -6 => return Err(Error::IllegalParameters("BMAT must be 'I' or 'G' (ZNEUPD -6).".to_string())),
-        -7 => return Err(Error::IllegalParameters("WORKL array is not sufficient (ZNEUPD -7).".to_string())),
-        -10 => return Err(Error::IllegalParameters("IPARAM(7) must be 1, 2, or 3 (ZNEUPD -10).".to_string())),
-        -11 => return Err(Error::IllegalParameters("IPARAM(7)=1 and BMAT='G' are incompatible (ZNEUPD -11).".to_string())),
-        -12 => return Err(Error::IllegalParameters("HOWMANY='S' not yet implemented (ZNEUPD -12).".to_string())),
-        -13 => return Err(Error::IllegalParameters("HOWMANY must be 'A' or 'P' if RVEC=true (ZNEUPD -13).".to_string())),
+        }
+        -1 => {
+            return Err(Error::IllegalParameters(
+                "N must be positive (ZNEUPD -1).".to_string(),
+            ))
+        }
+        -2 => {
+            return Err(Error::IllegalParameters(
+                "NEV must be positive (ZNEUPD -2).".to_string(),
+            ))
+        }
+        -3 => {
+            return Err(Error::IllegalParameters(
+                "NCV-NEV >= 1 and <= N (ZNEUPD -3).".to_string(),
+            ))
+        }
+        -5 => {
+            return Err(Error::IllegalParameters(
+                "WHICH must be one of 'LM', 'SM', 'LR', 'SR', 'LI', 'SI' (ZNEUPD -5).".to_string(),
+            ))
+        }
+        -6 => {
+            return Err(Error::IllegalParameters(
+                "BMAT must be 'I' or 'G' (ZNEUPD -6).".to_string(),
+            ))
+        }
+        -7 => {
+            return Err(Error::IllegalParameters(
+                "WORKL array is not sufficient (ZNEUPD -7).".to_string(),
+            ))
+        }
+        -10 => {
+            return Err(Error::IllegalParameters(
+                "IPARAM(7) must be 1, 2, or 3 (ZNEUPD -10).".to_string(),
+            ))
+        }
+        -11 => {
+            return Err(Error::IllegalParameters(
+                "IPARAM(7)=1 and BMAT='G' are incompatible (ZNEUPD -11).".to_string(),
+            ))
+        }
+        -12 => {
+            return Err(Error::IllegalParameters(
+                "HOWMANY='S' not yet implemented (ZNEUPD -12).".to_string(),
+            ))
+        }
+        -13 => {
+            return Err(Error::IllegalParameters(
+                "HOWMANY must be 'A' or 'P' if RVEC=true (ZNEUPD -13).".to_string(),
+            ))
+        }
         -14 => return Err(Error::Other(-14)),
         -15 => return Err(Error::Other(-15)),
 
@@ -262,11 +296,7 @@ where
             converged_nev, nev
         );
     }
-    let eigenvectors = if vectors {
-        Some(z)
-    } else {
-        None
-    };
+    let eigenvectors = if vectors { Some(z) } else { None };
 
     Ok((d.slice(s![0..nev]).to_owned(), eigenvectors))
 }
