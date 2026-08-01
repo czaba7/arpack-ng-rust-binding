@@ -76,7 +76,7 @@ pub fn eigenvalues<F>(
 where
     F: FnMut(ArrayView1<Complex64>, ArrayViewMut1<Complex64>),
 {
-    let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)?;
+    let (res, _) = arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, false, tolerance)?;
     Ok(res)
 }
 
@@ -93,9 +93,11 @@ where
     F: FnMut(ArrayView1<Complex64>, ArrayViewMut1<Complex64>),
 {
     let (val, vec_optional) =
-        arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, false, tolerance)
-            .expect("Error during arpack");
-    Ok((val, vec_optional.unwrap()))
+        arpack_c64(av, n, which.as_str(), nev, ncv, maxiter, true, tolerance)?;
+    Ok((
+        val,
+        vec_optional.expect("eigenvectors were requested from arpack_c64"),
+    ))
 }
 
 fn arpack_c64<F>(
@@ -188,6 +190,16 @@ where
             ))
         }
         i => return Err(Error::Other(i)),
+    }
+
+    // IPARAM(5) holds the number of converged Ritz values.
+    let converged = iparam[4].max(0) as usize;
+    if converged < nev {
+        return Err(Error::NotConverged {
+            converged,
+            requested: nev,
+            max_iter_reached: info == 1,
+        });
     }
 
     let select = vec![false as i32; ncv];
@@ -289,13 +301,6 @@ where
         i => return Err(Error::Other(i)),
     }
 
-    let converged_nev = iparam[4];
-    if converged_nev < nev as i32 {
-        warn!(
-            "ARPACK only converged {} of the requested {} eigenvalues.",
-            converged_nev, nev
-        );
-    }
     let eigenvectors = if vectors { Some(z) } else { None };
 
     Ok((d.slice(s![0..nev]).to_owned(), eigenvectors))

@@ -182,6 +182,16 @@ where
         i => return Err(Error::Other(i)),
     }
 
+    // IPARAM(5) holds the number of converged Ritz values.
+    let converged = iparam[4].max(0) as usize;
+    if converged < nev {
+        return Err(Error::NotConverged {
+            converged,
+            requested: nev,
+            max_iter_reached: info == 1,
+        });
+    }
+
     let select = vec![false as i32; ncv];
     let mut d: DVector<Complex64> = DVector::zeros(nev + 1);
     let mut z: DMatrix<Complex64> = DMatrix::zeros(n, nev);
@@ -281,13 +291,6 @@ where
         i => return Err(Error::Other(i)),
     }
 
-    let converged_nev = iparam[4];
-    if converged_nev < nev as i32 {
-        warn!(
-            "ARPACK only converged {} of the requested {} eigenvalues.",
-            converged_nev, nev
-        );
-    }
     let eigenvectors = if vectors { Some(z) } else { None };
 
     Ok((d.rows(0, nev).into(), eigenvectors))

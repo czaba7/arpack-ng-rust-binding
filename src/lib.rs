@@ -16,6 +16,11 @@ lazy_static! {
 pub enum Error {
     NonSquare,
     IllegalParameters(String),
+    NotConverged {
+        converged: usize,
+        requested: usize,
+        max_iter_reached: bool,
+    },
     Other(i32),
 }
 
@@ -24,7 +29,23 @@ impl fmt::Display for Error {
         match self {
             Error::NonSquare => f.write_str("Non square matrix."),
             Error::IllegalParameters(s) => write!(f, "Invalid parameters: {}", s),
-            Error::Other(i) => write!(f, "Arpack error (code {}", i),
+            Error::NotConverged {
+                converged,
+                requested,
+                max_iter_reached,
+            } => write!(
+                f,
+                "ARPACK converged only {} of the {} requested eigenvalues{}. \
+                 Increase ncv or maxiter, or request fewer eigenvalues.",
+                converged,
+                requested,
+                if *max_iter_reached {
+                    " (maximum number of iterations reached)"
+                } else {
+                    ""
+                }
+            ),
+            Error::Other(i) => write!(f, "Arpack error (code {})", i),
         }
     }
 }
